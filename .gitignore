@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.kivy/
+blackcore_reports/
+
+# Buildozer / APK build artifacts
+.buildozer/
+bin/
+build/
+
+# OS / editor
+.DS_Store
+*.swp
