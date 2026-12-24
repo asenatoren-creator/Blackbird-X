@@ -5,7 +5,7 @@ package.domain = org.blackcore
 source.dir = .
 source.include_exts = py,kv,png,jpg,json,txt,md
 version = 1.0.0
-requirements = python3,kivy==2.3.1,pyjnius,plyer
+requirements = python3,kivy==2.3.1,pyjnius,plyer,charset_normalizer==3.3.2
 orientation = portrait
 fullscreen = 0
 android.api = 35
