@@ -22,7 +22,16 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           python -m pip install buildozer cython==0.29.36
       - name: Build debug APK
-        run: buildozer -v android debug
+        run: |
+          # Pass 1 downloads the Android SDK/NDK via buildozer. It currently
+          # stops at the aidl check because buildozer tries to install the
+          # newest build-tools (38.0.0rc2), which sdkmanager cannot find.
+          buildozer -v android debug || true
+          # Install a real build-tools into buildozer's SDK so the aidl
+          # check in pass 2 finds it (the failed 38.0.0rc2 attempt is ignored).
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          yes | "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" "build-tools;35.0.0"
+          buildozer -v android debug
       - uses: actions/upload-artifact@v4
         with:
           name: blackcore-x-debug-apk
