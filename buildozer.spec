@@ -15,7 +15,6 @@ android.ndk = 27c
 android.archs = arm64-v8a
 android.accept_sdk_license = True
 android.permissions = INTERNET,ACCESS_NETWORK_STATE,ACCESS_WIFI_STATE,ACCESS_COARSE_LOCATION,ACCESS_FINE_LOCATION,BLUETOOTH,BLUETOOTH_ADMIN,BLUETOOTH_SCAN,BLUETOOTH_CONNECT,NFC,TRANSMIT_IR
-android.features = android.hardware.nfc:optional,android.hardware.bluetooth:optional,android.hardware.wifi:optional,android.hardware.consumerir:optional,android.hardware.usb.host:optional
 android.enable_androidx = True
 p4a.bootstrap = sdl2
 
