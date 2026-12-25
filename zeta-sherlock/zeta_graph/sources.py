@@ -57,3 +57,43 @@ def username_lookup(q):
 def breach_check(email):
     # No leaked-database scraping. HIBP API requires the user's own API key; never send passwords.
     return {'text':'Автоматический запрос к HIBP не выполнен: для API нужен личный ключ пользователя. Откройте официальный сервис и проверяйте только собственный адрес.','url':'https://haveibeenpwned.com/'}
+
+# --- Встроенный OSINT Toolbox (renkagod/osint-toolbox-mcp v1.1.1, MIT) ---
+# Встроенные (без внешних программ) инструменты пакета: WHOIS/RDAP, DNS-over-HTTPS,
+# поиск по crt.sh (certificate transparency) и снимки Wayback Machine.
+try:
+    from osint_toolbox_mcp import lookups as _tb_lookups
+except Exception:
+    _tb_lookups = None
+
+def _toolbox_call(label, fn, arguments):
+    if _tb_lookups is None or fn is None:
+        return {'text': f'{label}: встроенный OSINT Toolbox недоступен в этой сборке.'}
+    try:
+        import asyncio
+        return {'text': asyncio.run(fn(arguments))}
+    except Exception as e:
+        return {'text': f'{label}: не выполнено ({e})'}
+
+def _is_ip(q):
+    import ipaddress
+    try:
+        ipaddress.ip_address(q.strip())
+        return True
+    except Exception:
+        return False
+
+def toolbox_dns(q):
+    return _toolbox_call('DNS (OSINT Toolbox)', getattr(_tb_lookups, 'dns_lookup', None), {'name': q.strip()})
+
+def toolbox_whois(q):
+    return _toolbox_call('WHOIS/RDAP (OSINT Toolbox)', getattr(_tb_lookups, 'whois_lookup', None), {'query': q.strip()})
+
+def toolbox_crtsh(q):
+    host = q.strip().lower().split('/')[0]
+    if _is_ip(host):
+        return {'text': 'crt.sh: применим только к доменным именам, не к IP-адресам.'}
+    return _toolbox_call('crt.sh (OSINT Toolbox)', getattr(_tb_lookups, 'crtsh_certificate_search', None), {'domain': host})
+
+def toolbox_wayback(q):
+    return _toolbox_call('Wayback Machine (OSINT Toolbox)', getattr(_tb_lookups, 'wayback_snapshots', None), {'url': q.strip(), 'match': 'domain', 'limit': 20})

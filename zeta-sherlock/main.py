@@ -11,7 +11,7 @@ from kivy.uix.textinput import TextInput
 from kivy.metrics import dp
 from concurrent.futures import ThreadPoolExecutor
 from zeta_graph.engine import Investigation
-from zeta_graph.sources import public_search, phone_lookup, email_lookup, domain_lookup, username_lookup, public_registry_links, breach_check
+from zeta_graph.sources import public_search, phone_lookup, email_lookup, domain_lookup, username_lookup, public_registry_links, breach_check, toolbox_dns, toolbox_whois, toolbox_crtsh, toolbox_wayback
 from zeta_graph.report import export_sherlock_style_report
 
 KV = r'''
@@ -84,6 +84,15 @@ BoxLayout:
             halign: 'left'
             valign: 'middle'
             text_size: self.size
+    BoxLayout:
+        size_hint_y: None
+        height: dp(44)
+        padding: dp(8), dp(3)
+        Button:
+            text: 'OSINT TOOLBOX: СТАТУС И КАТАЛОГ'
+            background_normal: ''
+            background_color: .10, .30, .22, 1
+            on_release: app.show_toolbox()
     ScrollView:
         do_scroll_x: False
         BoxLayout:
@@ -168,7 +177,7 @@ class ZetaApp(App):
         if '@' in q and '.' in q: jobs += [('Проверка email', lambda: email_lookup(q)), ('Проверка известных утечек', lambda: breach_check(q))]
         elif q.replace('+','').replace(' ','').replace('-','').isdigit(): jobs += [('Телефон', lambda: phone_lookup(q))]
         elif q.startswith('@'): jobs += [('Поиск никнейма', lambda: username_lookup(q.lstrip('@')))]
-        elif '.' in q and ' ' not in q: jobs += [('Домен / IP', lambda: domain_lookup(q))]
+        elif '.' in q and ' ' not in q: jobs += [('Домен / IP', lambda: domain_lookup(q)), ('DNS-записи (OSINT Toolbox)', lambda: toolbox_dns(q)), ('WHOIS / RDAP (OSINT Toolbox)', lambda: toolbox_whois(q)), ('crt.sh: поддомены (OSINT Toolbox)', lambda: toolbox_crtsh(q)), ('Wayback: снимки (OSINT Toolbox)', lambda: toolbox_wayback(q))]
         for title, fn in jobs:
             try:
                 result=fn()
@@ -182,6 +191,22 @@ class ZetaApp(App):
         for item in public_registry_links(''):
             self.add_result(item['title'], item['text'], item.get('url'))
         self.set_status('Официальные публичные порталы; закрытые ведомственные базы не подключаются.')
+
+    def show_toolbox(self):
+        self.root.ids.results.clear_widgets(); self.report_items = []; self.last_query = 'OSINT Toolbox — статус и каталог инструментов'
+        try:
+            from osint_toolbox_mcp.tools import TOOLS
+            builtin = [t for t in TOOLS if t.requires is None]
+            external = [t for t in TOOLS if t.requires is not None]
+            self.add_result('OSINT Toolbox (osint-toolbox-mcp v1.1.1, MIT)', f'Встроено инструментов: {len(TOOLS)}. Работают прямо в приложении (без внешних программ): {len(builtin)} (WHOIS/RDAP, DNS, crt.sh, Wayback, статус). Внешних CLI-программ в каталоге: {len(external)} — на Android их бинарников нет, поэтому они показаны справочно с командами установки для ПК.')
+            for tool in TOOLS:
+                kind = 'встроенный, работает в приложении' if tool.requires is None else 'внешняя программа (для ПК, на Android недоступна)'
+                body = f'{tool.description}\nТип: {kind}.'
+                if tool.install: body += f'\nУстановка на ПК: {tool.install}'
+                self.add_result(f'{tool.label} — {tool.title}', body)
+        except Exception as e:
+            self.add_result('OSINT Toolbox', f'Не удалось загрузить каталог: {e}')
+        self.set_status('Каталог OSINT Toolbox: встроенные инструменты работают в приложении, внешние показаны справочно.')
 
     def show_breach_help(self):
         self.root.ids.results.clear_widgets(); self.report_items = []; self.last_query = 'Справка по легальной проверке утечек'
