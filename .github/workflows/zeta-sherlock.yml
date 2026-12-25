@@ -1,0 +1,46 @@
+name: Build ZETA SHERLOCK (GRAPH OSINT X2) APK
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/**']
+    paths:
+      - 'zeta-sherlock/**'
+      - '.github/workflows/zeta-sherlock.yml'
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip build-essential ccache autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev
+      - name: Install Buildozer
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install buildozer cython==0.29.36
+      - name: Build debug APK
+        working-directory: zeta-sherlock
+        run: |
+          # Pass 1 downloads the Android SDK/NDK via buildozer. It currently
+          # stops at the aidl check because buildozer tries to install the
+          # newest build-tools (38.0.0rc2), which sdkmanager cannot find.
+          buildozer -v android debug || true
+          # Install a real build-tools into buildozer's SDK so the aidl
+          # check in pass 2 finds it (the failed 38.0.0rc2 attempt is ignored).
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          yes | "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" "build-tools;35.0.0"
+          buildozer -v android debug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: zeta-sherlock-debug-apk
+          path: zeta-sherlock/bin/*.apk
+          if-no-files-found: error
